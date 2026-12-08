@@ -10,7 +10,9 @@ from .cerebro import Cerebro
 from .config import Config
 from .db import BaseConversaciones, BaseProspectos
 from .despachador import Despachador
+from .equipo import LINEA_MODO_EQUIPO, es_del_equipo
 from .telefonos import es_numero_valido, numero_para_envio
+from .telegram import ClienteTelegram, formatear_escalada
 
 log = logging.getLogger(__name__)
 
@@ -32,12 +34,14 @@ class AgenteVentas:
         conversaciones: BaseConversaciones,
         cerebro: Cerebro,
         despachador: Despachador,
+        telegram: ClienteTelegram | None = None,
     ) -> None:
         self.config = config
         self.prospectos = prospectos
         self.conversaciones = conversaciones
         self.cerebro = cerebro
         self.despachador = despachador
+        self.telegram = telegram
 
     def procesar_entrante(self, entrante: Entrante) -> list[str]:
         """Procesa un mensaje entrante. Devuelve las respuestas generadas."""
@@ -45,6 +49,10 @@ class AgenteVentas:
         if not es_numero_valido(telefono):
             log.warning("Número inválido, se ignora: %r", entrante.telefono)
             return []
+
+        # Números del equipo: NUNCA flujo comercial ni escalada a Telegram.
+        if es_del_equipo(telefono, self.config.numeros_equipo()):
+            return self._procesar_equipo(telefono, entrante)
 
         prospecto = self._buscar_prospecto(telefono)
         conv = self.conversaciones.obtener_o_crear(telefono, prospecto)
@@ -84,6 +92,23 @@ class AgenteVentas:
         if resultado.escalada:
             self._alertar_don_ro(telefono, conv.get("nombre"), resultado)
         return resultado.respuestas
+
+    def _procesar_equipo(self, telefono: str, entrante: Entrante) -> list[str]:
+        """Mensaje de un número interno: se registra y se contesta solo si
+        empieza con '#'. Jamás entra al flujo comercial ni escala."""
+        log.info("[EQUIPO %s] %s", telefono, entrante.texto.replace("\n", " / "))
+        if entrante.evolution_id:
+            if self.conversaciones.ya_visto(entrante.evolution_id):
+                return []
+            self.conversaciones.marcar_visto(entrante.evolution_id)
+        self.conversaciones.registrar_evento(None, "mensaje_equipo", entrante.texto[:200])
+        if entrante.texto.strip().startswith("#"):
+            estado_envio, _ = self.despachador.enviar(telefono, LINEA_MODO_EQUIPO)
+            self.conversaciones.registrar_evento(
+                None, "respuesta_equipo", f"{estado_envio}: {LINEA_MODO_EQUIPO}"
+            )
+            return [LINEA_MODO_EQUIPO]
+        return []
 
     def _buscar_prospecto(self, telefono: str) -> dict | None:
         try:
@@ -128,3 +153,13 @@ class AgenteVentas:
                 f.write(resumen + "\n")
         except OSError as e:
             log.error("No pude escribir el archivo de alertas: %s", e)
+        if (
+            self.telegram is not None
+            and self.config.telegram_alertas
+            and self.config.modo_envio != "apagado"
+        ):
+            self.telegram.enviar(
+                formatear_escalada(
+                    telefono, nombre, resultado.motivo_escala, resultado.datos
+                )
+            )

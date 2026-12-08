@@ -130,14 +130,12 @@ DEFAULTS: dict[str, str] = {
         "Ya, entendido."
     ),
     "pregunta_sistema": (
-        "Ojo, no sé si hoy la caja la llevan con algún sistema o a la "
-        "antigua.\n"
+        "¿Cómo llevan hoy las comandas, en papel o con algo digital?\n"
         "---\n"
-        "Una duda: ¿la caja y las comandas las llevan con algún programa o "
-        "a mano?"
+        "¿Qué usan hoy para la caja?"
     ),
     "pregunta_locales": (
-        "¿Tienen un solo local o más?\n"
+        "¿Cuántos locales son?\n"
         "---\n"
         "Otra cosa: ¿es un solo local o tienen varios?"
     ),
@@ -193,9 +191,13 @@ DEFAULTS: dict[str, str] = {
         "con un análisis hecho de {{local}}."
     ),
     "respuesta_origen": (
-        "Su contacto nos llegó en una búsqueda de restaurantes de la zona. "
-        "Si prefiere no recibir mensajes, me dice y lo quito de la lista "
-        "altiro."
+        "Buscamos restaurantes de la zona en internet y ahí apareció el "
+        "contacto público de su local. Si prefiere no recibir mensajes, me "
+        "dice y lo quito de la lista altiro.\n"
+        "---\n"
+        "Su local apareció en una búsqueda de restaurantes de la zona que "
+        "hicimos por internet, con el contacto público. Si no quiere recibir "
+        "mensajes, me lo dice y lo saco de la lista ahora mismo."
     ),
 }
 

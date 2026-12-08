@@ -77,7 +77,7 @@ class TestApertura(unittest.TestCase):
     def test_quedo_atento_no_repite_variante(self):
         r1 = self.cerebro.responder(conv("pide_encargado", dict(NETAA)), "Sí, espere")
         r2 = self.cerebro.responder(
-            conv("esperando_encargado", dict(r1.datos)), "Ya, un segundo"
+            conv("esperando_encargado", dict(r1.datos)), "dale"
         )
         self.assertNotEqual(r1.respuestas[0], r2.respuestas[0])
 
@@ -117,8 +117,8 @@ class TestConversacion(unittest.TestCase):
         r = self.cerebro.responder(c, "La caja la llevamos en Excel")
         self.assertIn("sistema_actual", r.datos)
         # la pregunta que sigue no puede ser de sistema (ya respondida)
-        self.assertNotIn("algún sistema", r.respuestas[-1])
-        self.assertNotIn("algún programa", r.respuestas[-1])
+        self.assertNotIn("comandas, en papel o con algo digital", r.respuestas[-1])
+        self.assertNotIn("para la caja", r.respuestas[-1])
 
     def test_dos_conversaciones_no_reciben_el_mismo_mensaje(self):
         textos = set()

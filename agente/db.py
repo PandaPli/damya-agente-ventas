@@ -330,6 +330,23 @@ class BaseConversaciones:
                 (conversacion_id, tipo, detalle, _ahora()),
             )
 
+    def ultimo_entrante(self) -> str | None:
+        """Fecha ISO del último mensaje entrante registrado, o None si nunca
+        ha llegado ninguno (base sorda)."""
+        with self._lock:
+            fila = self._con.execute(
+                "SELECT MAX(creado_en) FROM mensajes WHERE direccion = 'entrante'"
+            ).fetchone()
+            return fila[0] if fila and fila[0] else None
+
+    def ultimo_evento(self, tipo: str) -> str | None:
+        """Fecha ISO del evento más reciente de ese tipo, o None."""
+        with self._lock:
+            fila = self._con.execute(
+                "SELECT MAX(creado_en) FROM eventos WHERE tipo = ?", (tipo,)
+            ).fetchone()
+            return fila[0] if fila and fila[0] else None
+
     def escaladas_pendientes(self) -> list[dict]:
         with self._lock:
             filas = self._con.execute(

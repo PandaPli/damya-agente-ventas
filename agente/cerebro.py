@@ -101,9 +101,12 @@ class Cerebro:
         if intencion == "precio":
             r.respuestas = [self._elegir(r, conv, "respuesta_precio", historial)]
             return self._escalar(r, "pidió precio, valores o plazos")
+        if intencion == "acepto":
+            r.respuestas = [self._elegir(r, conv, "respuesta_reunion", historial)]
+            return self._escalar(r, "aceptó reunión/llamada con Don Ro")
         if intencion == "reunion":
             r.respuestas = [self._elegir(r, conv, "respuesta_reunion", historial)]
-            return self._escalar(r, "pidió reunión o llamada")
+            return self._escalar(r, "pidió información de reunión")
         if intencion in ("quien", "origen"):
             clave = "quien_habla" if intencion == "quien" else "respuesta_origen"
             respuesta = self._elegir(r, conv, clave, historial)

@@ -49,6 +49,13 @@ teléfono, falla con un mensaje claro (no inventa el esquema).
 | `GUION_PATH` | `GUION.md` | Guion editable por Don Ro |
 | `MUESTRA_CARTA_URL` | — | URL de carta pública de muestra (si está, aparece en el puente) |
 | `ALERTAS_PATH` | `data/alertas.log` | Archivo donde cae cada escalada a Don Ro (resumen + número) |
+| `NUMEROS_EQUIPO` | — | Números internos extra (separados por coma); se suman a la base: 56966807356, 56999011141, 56944277770. Un número del equipo no recibe flujo comercial ni escala |
+| `TELEGRAM_BOT_TOKEN` | — | Token del bot (@sstteban_bot) para alertas; en producción está en `/opt/hermes/home/.env` |
+| `TELEGRAM_OWNER_ID` | `6793340479` | Chat destino de las alertas |
+| `TELEGRAM_ALERTAS` | `true` | `false` apaga los avisos de escalada por Telegram |
+| `VIGIA_SILENCIO` | `true` | `false` apaga la vigía de silencio |
+| `VIGIA_SILENCIO_HORAS` | `12` | Horas sin entrantes antes de avisar «Sin mensajes entrantes desde hace 12 h — revisar webhook» (máx. 1 aviso por período; solo con `MODO_ENVIO=real`) |
+| `VIGIA_INTERVALO_MIN` | `15` | Cada cuántos minutos revisa la vigía |
 | `TIMEOUT_HTTP_SEG` | `15` | Timeout de llamadas a Evolution |
 | `LOG_NIVEL` | `INFO` | Nivel de log |
 
@@ -114,6 +121,11 @@ log y en la base como `simulado`, nada sale por WhatsApp).
 - **Nunca** da precios, plazos ni condiciones. **Nunca** inicia
   conversaciones: solo contesta. Quien pide no ser contactado queda
   bloqueado (`no_contactar`).
+- **Números del equipo** (el del agente, Don Ro, NETAA y los que agregue
+  `NUMEROS_EQUIPO`): no reciben flujo comercial ni generan escaladas; si el
+  mensaje empieza con `#` reciben una línea corta de modo equipo.
+- **Vigía de silencio** (solo `MODO_ENVIO=real`): si pasan 12 h sin
+  mensajes entrantes avisa una vez por Telegram («revisar webhook»).
 
 ## Datos
 

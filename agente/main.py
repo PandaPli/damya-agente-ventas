@@ -20,6 +20,8 @@ from .guion import Guion
 from .receptor_polling import ReceptorPolling
 from .receptor_webhook import crear_servidor
 from .servicio import AgenteVentas
+from .telegram import ClienteTelegram
+from .vigia_silencio import VigiaSilencio
 
 BANNER = "AGENTE DE VENTAS DÄMYA — fase 1 (contesta WhatsApp, no inicia)"
 
@@ -44,7 +46,33 @@ def _armar(config: Config) -> AgenteVentas:
     cerebro = Cerebro(guion, muestra_carta_url=config.muestra_carta_url)
     cliente = ClienteEvolution(config)
     despachador = Despachador(config, cliente)
-    return AgenteVentas(config, prospectos, conversaciones, cerebro, despachador)
+    telegram = ClienteTelegram(config.telegram_bot_token, config.telegram_owner_id)
+    return AgenteVentas(
+        config, prospectos, conversaciones, cerebro, despachador, telegram
+    )
+
+
+def _armar_vigia(config: Config, agente: AgenteVentas, log) -> VigiaSilencio | None:
+    """La vigía de silencio solo corre con MODO_ENVIO=real, Telegram
+    configurado y VIGIA_SILENCIO activo (brief de correcciones, punto 4)."""
+    if config.modo_envio != "real":
+        log.info("Vigía de silencio inactiva: MODO_ENVIO=%s (solo corre en real).",
+                 config.modo_envio)
+        return None
+    if not config.vigia_activo:
+        log.info("Vigía de silencio apagada por configuración (VIGIA_SILENCIO=false).")
+        return None
+    if not (agente.telegram and agente.telegram.configurado):
+        log.warning("Vigía de silencio sin Telegram configurado: no puede avisar.")
+        return None
+    vigia = VigiaSilencio(
+        agente.conversaciones,
+        agente.telegram,
+        horas=config.vigia_horas,
+        intervalo_min=config.vigia_intervalo_min,
+    )
+    vigia.correr_en_segundo_plano()
+    return vigia
 
 
 def sonda(config: Config) -> int:
@@ -96,6 +124,8 @@ def main() -> int:
     except ErrorEsquemaProspectos as e:
         print(f"ERROR de esquema en prospectos.db: {e}", file=sys.stderr)
         return 2
+
+    _armar_vigia(config, agente, log)
 
     modo = config.modo_recepcion
     if modo == "auto":

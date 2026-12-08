@@ -96,12 +96,22 @@ class TestServidorWebhook(unittest.TestCase):
         self.assertIn("encargado o administrador", hist[1]["texto"])
         self.assertIn("La Picá", hist[1]["texto"])  # nombra el local de la ficha
 
-    def test_netaa_numero_de_prueba_del_brief(self):
-        self._post(payload_upsert("Hola", jid="56944277770@s.whatsapp.net", msg_id="EVO-NETAA"))
+    def test_netaa_es_numero_de_equipo_no_flujo_comercial(self):
+        # NETAA (+56 9 4427 7770) es número interno desde el 8-dic: no flujo.
+        status, cuerpo = self._post(payload_upsert("Hola", jid="56944277770@s.whatsapp.net", msg_id="EVO-NETAA"))
+        self.assertEqual(status, 200)
         conv = self.agente.conversaciones.obtener("56944277770")
-        self.assertIsNotNone(conv)
-        hist = self.agente.conversaciones.historial(conv["id"])
-        self.assertIn("de NETAA", hist[1]["texto"])
+        self.assertIsNone(conv)  # no se creó conversación comercial
+        eventos = [e for e in self._eventos() if e[1] == "mensaje_equipo"]
+        self.assertEqual(len(eventos), 1)
+
+    def _eventos(self):
+        with self.agente.conversaciones._lock:
+            return list(
+                self.agente.conversaciones._con.execute(
+                    "SELECT conversacion_id, tipo, detalle FROM eventos"
+                )
+            )
 
     def test_duplicado_no_reenvia(self):
         self._post(payload_upsert("Hola", msg_id="EVO-DUP"))

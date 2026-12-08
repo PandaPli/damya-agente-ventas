@@ -24,7 +24,7 @@ from agente.evolution import ClienteEvolution
 from agente.guion import Guion
 from agente.servicio import AgenteVentas, Entrante
 
-TELEFONO_DEMO = "56944277770"  # NETAA, número de prueba del brief
+TELEFONO_DEMO = "56900000001"  # La Picá del Tata (NETAA ahora es número de equipo)
 DB_PRUEBA = Path(__file__).resolve().parent.parent / "data" / "prospectos_prueba.db"
 DB_CONV = Path(__file__).resolve().parent.parent / "data" / "conversaciones_simulacion.db"
 

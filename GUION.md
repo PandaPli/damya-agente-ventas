@@ -111,13 +111,13 @@ Ya, entendido.
 
 ## pregunta_sistema
 
-Ojo, no sé si hoy la caja la llevan con algún sistema o a la antigua.
+¿Cómo llevan hoy las comandas, en papel o con algo digital?
 ---
-Una duda: ¿la caja y las comandas las llevan con algún programa o a mano?
+¿Qué usan hoy para la caja?
 
 ## pregunta_locales
 
-¿Tienen un solo local o más?
+¿Cuántos locales son?
 ---
 Otra cosa: ¿es un solo local o tienen varios?
 

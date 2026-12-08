@@ -63,7 +63,27 @@ class Config:
     # Alertas a Don Ro
     alertas_path: str = "data/alertas.log"
 
+    # Equipo (números internos: no flujo comercial ni escaladas)
+    numeros_equipo_extra: str = ""  # NUMEROS_EQUIPO, separados por coma
+
+    # Telegram (escaladas y vigía de silencio; en producción vive en
+    # /opt/hermes/home/.env). Chat destino por defecto: 6793340479.
+    telegram_bot_token: str = ""
+    telegram_owner_id: str = "6793340479"
+    telegram_alertas: bool = True
+
+    # Vigía de silencio: con MODO_ENVIO=real avisa por Telegram si pasan
+    # demasiadas horas sin mensajes entrantes (máx. un aviso por período).
+    vigia_activo: bool = True
+    vigia_horas: int = 12
+    vigia_intervalo_min: int = 15
+
     log_nivel: str = "INFO"
+
+    def numeros_equipo(self) -> tuple[str, ...]:
+        from .equipo import combinar_numeros
+
+        return combinar_numeros(self.numeros_equipo_extra)
 
     @classmethod
     def desde_entorno(cls) -> "Config":
@@ -92,6 +112,13 @@ class Config:
             guion_path=e("GUION_PATH", "GUION.md"),
             muestra_carta_url=e("MUESTRA_CARTA_URL", ""),
             alertas_path=e("ALERTAS_PATH", "data/alertas.log"),
+            numeros_equipo_extra=e("NUMEROS_EQUIPO", ""),
+            telegram_bot_token=e("TELEGRAM_BOT_TOKEN", ""),
+            telegram_owner_id=e("TELEGRAM_OWNER_ID", "6793340479"),
+            telegram_alertas=_bool(e("TELEGRAM_ALERTAS"), True),
+            vigia_activo=_bool(e("VIGIA_SILENCIO"), True),
+            vigia_horas=_int(e("VIGIA_SILENCIO_HORAS"), 12),
+            vigia_intervalo_min=_int(e("VIGIA_INTERVALO_MIN"), 15),
             log_nivel=e("LOG_NIVEL", "INFO").upper(),
         )
 

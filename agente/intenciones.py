@@ -64,6 +64,15 @@ _P_reunion = [
     r"(llamame|llamenme|me llamas|me llaman|hablar por telefono|una llamada)",
     r"a que hora|que dia|cuando (podemos|pueden|se puede|te acomoda|le acomoda)",
 ]
+# Aceptación EXPLÍCITA de la propuesta (escalada como "aceptó"; la mera
+# mención de reunión escala como "pidió información", nunca como aceptada).
+_P_acepto = [
+    r"\b(agendemos|agendame|agendalo)\b",
+    r"manda(me)? (la )?hora",
+    r"\bconfirmo\b",
+    r"\b(nos vemos|te espero|espero (la|tu|su) llamada)\b",
+    r"llamame (manana|hoy|el (lunes|martes|miercoles|jueves|viernes|sabado|domingo))",
+]
 # En la apertura: quien contesta dice que el encargado no está / no lo pasa.
 _P_no_esta = [
     r"\bno esta\b",
@@ -123,11 +132,22 @@ _P_negacion = [
     r"no (me interesa|gracias|por ahora|por el momento|estoy interesado|necesito)",
     r"^(paso|gracias igual|gracias pero no)\b",
 ]
-_P_afirmacion = [
-    r"^(si|dale|ya|bueno|oka|ok|okay|okey|perfecto|de acuerdo|correcto|exacto)\b",
-    r"^(me tinca|me interesa|me gusta|vamos|hagale|por supuesto|claro|obvio|varto|vale)\b",
-    r"^(si po|si dale|ya dale|ya po|demas|de una)\b",
-]
+
+# Afirmación pura: el mensaje COMPLETO es una aceptación ("sí", "dale",
+# "sí, dale", "me interesa"). Un "Sí" seguido de contenido ("Si uso fudo")
+# NO es aceptación: se trata como contenido. Se evalúa por tokens, no regex.
+_AFIRMACION_TOKENS = {
+    "si", "dale", "ya", "bueno", "oka", "ok", "okay", "okey", "perfecto",
+    "de", "acuerdo", "correcto", "exacto", "po", "demas", "una", "vamos",
+    "claro", "obvio", "vale", "varto", "hagale", "por", "supuesto", "me",
+    "tinca", "interesa", "gusta", "espere", "espera",
+}
+_AFIRMACION_FUERTES = {
+    "si", "dale", "ya", "bueno", "oka", "ok", "okay", "okey", "perfecto",
+    "correcto", "exacto", "vamos", "claro", "obvio", "vale", "varto",
+    "hagale", "tinca", "interesa", "gusta", "demas",
+}
+_RE_LIMPIA_AFIRMACION = re.compile(r"[.,!¡¿?\"']")
 
 TABLA: list[tuple[str, list[re.Pattern]]] = [
     ("enojo", [_compilar(p) for p in _P_enojo]),
@@ -135,6 +155,7 @@ TABLA: list[tuple[str, list[re.Pattern]]] = [
     ("origen", [_compilar(p) for p in _P_origen]),
     ("quien", [_compilar(p) for p in _P_quien]),
     ("precio", [_compilar(p) for p in _P_precio]),
+    ("acepto", [_compilar(p) for p in _P_acepto]),
     ("reunion", [_compilar(p) for p in _P_reunion]),
     ("no_esta", [_compilar(p) for p in _P_no_esta]),
     ("soy_encargado", [_compilar(p) for p in _P_soy_encargado]),
@@ -143,7 +164,6 @@ TABLA: list[tuple[str, list[re.Pattern]]] = [
     ("tiempo", [_compilar(p) for p in _P_tiempo]),
     ("duda", [_compilar(p) for p in _P_duda]),
     ("negacion", [_compilar(p) for p in _P_negacion]),
-    ("afirmacion", [_compilar(p) for p in _P_afirmacion]),
 ]
 
 _TUTEO = _compilar(
@@ -151,10 +171,24 @@ _TUTEO = _compilar(
 )
 
 
+def _es_afirmacion(t: str) -> bool:
+    """Afirmación pura: todos los tokens del mensaje son de acuerdo y al
+    menos uno es fuerte. «Si uso fudo» NO califica (uso/fudo no son de
+    acuerdo); «sí, dale» sí."""
+    limpio = _RE_LIMPIA_AFIRMACION.sub(" ", t)
+    tokens = [tok for tok in limpio.split() if tok]
+    if not tokens:
+        return False
+    return (
+        all(tok in _AFIRMACION_TOKENS for tok in tokens)
+        and any(tok in _AFIRMACION_FUERTES for tok in tokens)
+    )
+
+
 def clasificar(texto: str) -> str:
-    """Devuelve: enojo | optout | origen | quien | precio | reunion | no_esta |
-    soy_encargado | pasa | que_es | tiempo | duda | negacion | afirmacion |
-    contenido."""
+    """Devuelve: enojo | optout | origen | quien | precio | acepto | reunion |
+    no_esta | soy_encargado | pasa | que_es | tiempo | duda | negacion |
+    afirmacion | contenido."""
     t = _norm(texto or "")
     if not t:
         return "contenido"
@@ -162,6 +196,8 @@ def clasificar(texto: str) -> str:
         for p in patrones:
             if p.search(t):
                 return nombre
+    if _es_afirmacion(t):
+        return "afirmacion"
     return "contenido"
 
 

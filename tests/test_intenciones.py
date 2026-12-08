@@ -23,6 +23,16 @@ class TestIntenciones(unittest.TestCase):
         for t in ("mejor llámame", "podemos agendar una reunión", "¿a qué hora pueden?"):
             self.assertEqual(clasificar(t), "reunion", t)
 
+    def test_acepto_explicito(self):
+        for t in ("Ya, agendemos", "mándame la hora", "llámame el lunes", "confirmo"):
+            self.assertEqual(clasificar(t), "acepto", t)
+
+    def test_si_seguido_de_contenido_no_es_afirmacion(self):
+        self.assertEqual(clasificar("Si uso fudo"), "contenido")
+        self.assertEqual(clasificar("Sí, pero dime más"), "contenido")
+        self.assertEqual(clasificar("Sí, dale"), "afirmacion")
+        self.assertEqual(clasificar("dale"), "afirmacion")
+
     def test_no_esta(self):
         for t in ("No está", "está ocupado", "no lo puedo pasar", "no usa whatsapp"):
             self.assertEqual(clasificar(t), "no_esta", t)
